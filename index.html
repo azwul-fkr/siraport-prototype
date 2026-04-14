@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Informasi Raport PTS (SI-PTS)</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary-color: #4e73df;
+            --secondary-color: #858796;
+            --success-color: #1cc88a;
+            --info-color: #36b9cc;
+            --warning-color: #f6c23e;
+            --danger-color: #e74a3b;
+            --light-bg: #f8f9fc;
+            --dark-text: #5a5c69;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--light-bg);
+            color: var(--dark-text);
+            overflow-x: hidden;
+        }
+
+        /* Login Styles */
+        #login-page {
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, var(--primary-color) 0%, #224abe 100%);
+        }
+        .login-card {
+            width: 100%;
+            max-width: 400px;
+            border-radius: 1rem;
+            border: none;
+            box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+        }
+
+        /* Dashboard Layout */
+        #wrapper {
+            display: flex;
+            width: 100%;
+            min-height: 100vh;
+        }
+        #sidebar-wrapper {
+            min-height: 100vh;
+            width: 250px;
+            background-color: #fff;
+            box-shadow: 0 .15rem 1.75rem 0 rgba(58,59,69,.15);
+            transition: margin 0.25s ease-out;
+            z-index: 1000;
+        }
+        #sidebar-wrapper .sidebar-heading {
+            padding: 1.5rem 1.25rem;
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--primary-color);
+            text-align: center;
+            border-bottom: 1px solid #e3e6f0;
+        }
+        #sidebar-wrapper .list-group-item {
+            border: none;
+            padding: 1rem 1.5rem;
+            color: var(--dark-text);
+            font-weight: 500;
+        }
+        #sidebar-wrapper .list-group-item:hover, #sidebar-wrapper .list-group-item.active {
+            background-color: var(--light-bg);
+            color: var(--primary-color);
+            border-right: 4px solid var(--primary-color);
+        }
+        #page-content-wrapper {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        #content {
+            flex: 1;
+            padding: 2rem;
+        }
+
+        /* Mobile Responsive */
+        @media (max-width: 768px) {
+            #sidebar-wrapper {
+                margin-left: -250px;
+                position: fixed;
+            }
+            #sidebar-wrapper.toggled {
+                margin-left: 0;
+            }
+        }
+
+        /* Card & Table Styles */
+        .card {
+            border: none;
+            border-radius: 0.5rem;
+            box-shadow: 0 .15rem 1.75rem 0 rgba(58,59,69,.15);
+            margin-bottom: 1.5rem;
+        }
+        .card-header {
+            background-color: #fff;
+            border-bottom: 1px solid #e3e6f0;
+            font-weight: 700;
+            color: var(--primary-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .table thead th {
+            border-top: none;
+            border-bottom: 2px solid #e3e6f0;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            color: var(--primary-color);
+        }
+        .stat-card {
+            border-left: 0.25rem solid var(--primary-color);
+        }
+        .stat-card.success { border-left-color: var(--success-color); }
+        .stat-card.info { border-left-color: var(--info-color); }
+        .stat-card.warning { border-left-color: var(--warning-color); }
+
+        /* Print Styles (Raport) */
+        #print-area { display: none; }
+        @media print {
+            body * { visibility: hidden; }
+            #print-area, #print-area * { visibility: visible; }
+            #print-area {
+                display: block;
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                background: white;
+                padding: 20px;
+            }
+            .no-print { display: none !important; }
+        }
+
+        /* Report Paper Style */
+        .paper-raport {
+            width: 210mm;
+            min-height: 297mm;
+            padding: 20mm;
+            margin: 0 auto;
+            border: 1px solid #ddd;
+            background: white;
+            font-family: 'Times New Roman', serif;
+            color: black;
+        }
+        .raport-header { text-align: center; margin-bottom: 30px; border-bottom: 3px double black; padding-bottom: 10px; }
+        .raport-title { font-size: 18pt; font-weight: bold; text-transform: uppercase; }
+        .raport-subtitle { font-size: 12pt; }
+        .student-info { margin-bottom: 20px; }
+        .student-info table { width: 100%; border-collapse: collapse; }
+        .student-info td { padding: 4px; font-size: 11pt; }
+        .grade-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 11pt; }
+        .grade-table th, .grade-table td { border: 1px solid black; padding: 8px; text-align: center; }
+        .grade-table th { background-color: #f0f0f0; }
+        .grade-table td.text-left { text-align: left; }
+        .signatures { margin-top: 50px; display: flex; justify-content: space-between; }
+        .signature-box { text-align: center; width: 30%; }
+        .signature-space { height: 80px; }
+    </style>
+</head>
+<body>
+
+    <!-- Toast Notification Container -->
+    <div class="toast-container position-fixed bottom-0 end-0 p-3" id="toastContainer" style="z-index: 1100;"></div>
+
+    <!-- LOGIN PAGE -->
+    <div id="login-page">
+        <div class="card login-card p-4">
+            <div class="text-center mb-4">
+                <i class="fas fa-graduation-cap fa-3x text-primary mb-2"></i>
+                <h3 class="fw-bold">SI-PTS Login</h3>
+                <p class="text-muted">Sistem Informasi Raport Sekolah</p>
+            </div>
+            <form id="loginForm">
+                <div class="mb-3">
+                    <label class="form-label">Username</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fas fa-user"></i></span>
+                        <input type="text" class="form-control" id="username" placeholder="admin / guru1 / wali1 / siswa1" required>
+                    </div>
+                </div>
+                <div class="mb-4">
+                    <label class="form-label">Password</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fas fa-lock"></i></span>
+                        <input type="password" class="form-control" id="password" placeholder="Password" required>
+                    </div>
+                </div>
+                <div class="d-grid">
+                    <button type="submit" class="btn btn-primary btn-lg">Masuk</button>
+                </div>
+                <div class="mt-3 text-center small text-muted">
+                    <p class="mb-0">Demo Accounts:</p>
+                    <small>Admin: admin/admin</small><br>
+                    <small>Guru: guru1/guru1</small><br>
+                    <small>Wali: wali1/wali1</small><br>
+                    <small>Siswa: siswa1/siswa1</small>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MAIN APP (Hidden by default) -->
+    <div id="wrapper" style="display: none;">
+        <!-- Sidebar -->
+        <div id="sidebar-wrapper">
+            <div class="sidebar-heading">
+                <i class="fas fa-school me-2"></i> SI-PTS
+            </div>
+            <div class="list-group list-group-flush" id="sidebarMenu">
+                <!-- Menu items injected via JS -->
+            </div>
+        </div>
+
+        <!-- Page Content -->
+        <div id="page-content-wrapper">
+            <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom px-4">
+                <button class="btn btn-link text-primary" id="menu-toggle"><i class="fas fa-bars"></i></button>
+                <h5 class="ms-3 mb-0 text-gray-800 d-none d-sm-block" id="pageTitle">Dashboard</h5>
+                <div class="collapse navbar-collapse" id="navbarSupportedContent">
+                    <ul class="navbar-nav ms-auto mt-2 mt-lg-0 align-items-center">
+                        <li class="nav-item me-3">
+                            <span id="userInfoDisplay" class="fw-bold text-primary"></span>
+                        </li>
+                        <li class="nav-item">
+                            <button class="btn btn-outline-danger btn-sm" onclick="app.logout()">
+                                <i class="fas fa-sign-out-alt me-1"></i> Logout
+                            </button>
+                        </li>
+                    </ul>
+                </div>
+            </nav>
+
+            <div id="content">
+                <!-- Dynamic Content Loaded Here -->
+            </div>
+            
+            <footer class="bg-white py-3 mt-auto border-top">
+                <div class="container my-auto">
+                    <div class="copyright text-center my-auto text-muted small">
+                        &copy; 2023 Sistem Informasi Raport PTS - Native PHP Simulation
+                    </div>
+                </div>
+            </footer>
+        </div>
+    </div>
+
+    <!-- PRINT AREA (Hidden until print) -->
+    <div id="print-area"></div>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // --- 1. MOCK DATABASE (LocalStorage Wrapper) ---
+        const DB = {
+            init: () => {
+                if (!localStorage.getItem('si_pts_initialized')) {
+                    // Seed Data
+                    const users = [
+                        {id: 1, username: 'admin', password: 'admin', role: 'admin', name: 'Administrator'},
+                        {id: 2, username: 'guru1', password: 'guru1', role: 'guru', name: 'Budi Santoso, S.Pd'},
+                        {id: 3, username: 'wali1', password: 'wali1', role: 'wali', name: 'Siti Aminah, S.Pd'},
+                        {id: 4, username: 'siswa1', password: 'siswa1', role: 'siswa', name: 'Ahmad Dani', student_id: 101},
+                        {id: 5, username: 'siswa2', password: 'siswa2', role: 'siswa', name: 'Bella Shofie', student_id: 102}
+                    ];
+                    const classes = [
+                        {id: 1, name: 'X-RPL'},
+                        {id: 2, name: 'X-TKJ'}
+                    ];
+                    const subjects = [
+                        {id: 1, name: 'Matematika'},
+                        {id: 2, name: 'Bahasa Indonesia'},
+                        {id: 3, name: 'Pemrograman Dasar'}
+                    ];
+                    const students = [
+                        {id: 101, nis: '1001', name: 'Ahmad Dani', class_id: 1},
+                        {id: 102, nis: '1002', name: 'Bella Shofie', class_id: 1},
+                        {id: 103, nis: '1003', name: 'Candra Wijaya', class_id: 1}
+                    ];
+                    const assignments = [
+                        {id: 1, teacher_id: 2, subject_id: 1, class_id: 1}, // Budi teaches Math in X-RPL
+                        {id: 2, teacher_id: 2, subject_id: 3, class_id: 1}  // Budi teaches ProgDas in X-RPL
+                    ];
+                    const grades = []; // {student_id, subject_id, score, letter}
+                    const reports = []; // {student_id, semester, notes, is_final}
+                    const settings = { is_period_open: true };
+
+                    localStorage.setItem('si_pts_users', JSON.stringify(users));
+                    localStorage.setItem('si_pts_classes', JSON.stringify(classes));
+                    localStorage.setItem('si_pts_subjects', JSON.stringify(subjects));
+                    localStorage.setItem('si_pts_students', JSON.stringify(students));
+                    localStorage.setItem('si_pts_assignments', JSON.stringify(assignments));
+                    localStorage.setItem('si_pts_grades', JSON.stringify(grades));
+                    localStorage.setItem('si_pts_reports', JSON.stringify(reports));
+                    localStorage.setItem('si_pts_settings', JSON.stringify(settings));
+                    localStorage.setItem('si_pts_initialized', 'true');
+                }
+            },
+            get: (table) => JSON.parse(localStorage.getItem('si_pts_' + table) || '[]'),
+            save: (table, data) => localStorage.setItem('si_pts_' + table, JSON.stringify(data)),
+            findUser: (u, p) => {
+                const users = DB.get('users');
+                return users.find(user => user.username === u && user.password === p);
+            }
+        };
+
+        // --- 2. APPLICATION LOGIC ---
+        const app = {
+            currentUser: null,
+
+            init: () => {
+                DB.init();
+                // Check Session
+                const sessionUser = sessionStorage.getItem('si_pts_currentUser');
+                if (sessionUser) {
+                    app.loginSuccess(JSON.parse(sessionUser));
+                }
+                
+                // Event Listeners
+                document.getElementById('loginForm').addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    const u = document.getElementById('username').value;
+                    const p = document.getElementById('password').value;
+                    app.login(u, p);
+                });
+
+                document.getElementById('menu-toggle').addEventListener('click', (e) => {
+                    e.preventDefault();
+                    document.getElementById('wrapper').classList.toggle('toggled');
+                });
+            },
+
+            login: (u, p) => {
+                const user = DB.findUser(u, p);
+                if (user) {
+                    app.loginSuccess(user);
+                } else {
+                    app.toast('Login Gagal', 'Username atau password salah.', 'danger');
+                }
+            },
+
+            loginSuccess: (user) => {
+                app.currentUser = user;
+                sessionStorage.setItem('si_pts_currentUser', JSON.stringify(user));
+                
+                document.getElementById('login-page').style.display = 'none';
+                document.getElementById('wrapper').style.display = 'flex';
+                
+                document.getElementById('userInfoDisplay').innerHTML = `
+                    <i class="fas fa-user-circle me-1"></i> ${user.name} <span class="badge bg-secondary ms-2 text-uppercase small">${user.role}</span>
+                `;
+
+                app.renderSidebar();
+                app.loadDashboard();
+            },
+
+            logout: () => {
+                sessionStorage.removeItem('si_pts_currentUser');
+                location.reload();
+            },
+
+            toast: (title, message, type = 'info') => {
+                const container = document.getElementById('toastContainer');
+                const id = 'toast_' + Date.now();
+                const html = `
+                    <div id="${id}" class="toast align-items-center text-white bg-${type} border-0" role="alert" aria-live="assertive" aria-atomic="true">
+                        <div class="d-flex">
+                            <div class="toast-body">
+                                <strong>${title}</strong>: ${message}
+                            </div>
+                            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+                        </div>
+                    </div>
+                `;
+                container.insertAdjacentHTML('beforeend', html);
+                const toastEl = document.getElementById(id);
+                const toast = new bootstrap.Toast(toastEl, { delay: 3000 });
+                toast.show();
+                toastEl.addEventListener('hidden.bs.toast', () => toastEl.remove());
+            },
+
+            // --- NAVIGATION & VIEWS ---
+            renderSidebar: () => {
+                const menu = document.getElementById('sidebarMenu');
+                const role = app.currentUser.role;
+                let items = [];
+
+                items.push(`<button class="list-group-item list-group-item-action active" onclick="app.loadDashboard()"><i class="fas fa-tachometer-alt me-2"></i> Dashboard</button>`);
+
+                if (role === 'admin') {
+                    items.push(`<button class="list-group-item list-group-item-action" onclick="app.viewData('siswa')"><i class="fas fa-user-graduate me-2"></i> Data Siswa</button>`);
+                    items.push(`<button class="list-group-item list-group-item-action" onclick="app.viewData('guru')"><i class="fas fa-chalkboard-teacher me-2"></i> Data Guru</button>`);
+                    items.push(`<button class="list-group-item list-group-item-action" onclick="app.viewData('kelas')"><i class="fas fa-school me-2"></i> Data Kelas</button>`);
+                    items.push(`<button class="list-group-item list-group-item-action" onclick="app.viewSettings()"><i class="fas fa-cogs me-2"></i> Pengaturan</button>`);
+                } else if (role === 'guru') {
+                    items.push(`<button class="list-group-item list-group-item-action" onclick="app.viewInputNilai()"><i class="fas fa-edit me-2"></i> Input Nilai PTS</button>`);
+                } else if (role === 'wali') {
+                    items.push(`<button class="list-group-item list-group-item-action" onclick="app.viewWaliKelas()"><i class="fas fa-check-double me-2"></i> Validasi & Catatan</button>`);
+                } else if (role === 'siswa') {
+                    items.push(`<button class="list-group-item list-group-item-action" onclick="app.viewRaportSiswa()"><i class="fas fa-file-alt me-2"></i> Lihat Raport</button>`);
+                }
+
+                menu.innerHTML = items.join('');
+            },
+
+            loadDashboard: () => {
+                document.getElementById('pageTitle').innerText = 'Dashboard';
+                const role = app.currentUser.role;
+                const content = document.getElementById('content');
+                const students = DB.get('students');
+                const teachers = DB.get('users').filter(u => u.role === 'guru');
+                const classes = DB.get('classes');
+                const settings = JSON.parse(localStorage.getItem('si_pts_settings'));
+
+                let html = '';
+
+                if (role === 'admin') {
+                    html = `
+                        <div class="row">
+                            <div class="col-md-3 mb-4">
+                                <div class="card stat-card h-100 py-2">
+                                    <div class="card-body">
+                                        <div class="row no-gutters align-items-center">
+                                            <div class="col mr-2">
+                                                <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Total Siswa</div>
+                                                <div class="h5 mb-0 font-weight-bold text-gray-800">${students.length}</div>
+                                            </div>
+                                            <div class="col-auto"><i class="fas fa-user-graduate fa-2x text-gray-300"></i></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3 mb-4">
+                                <div class="card stat-card info h-100 py-2">
+                                    <div class="card-body">
+                                        <div class="row no-gutters align-items-center">
+                                            <div class="col mr-2">
+                                                <div class="text-xs font-weight-bold text-info text-uppercase mb-1">Total Guru</div>
+                                                <div class="h5 mb-0 font-weight-bold text-gray-800">${teachers.length}</div>
+                                            </div>
+                                            <div class="col-auto"><i class="fas fa-chalkboard-teacher fa-2x text-gray-300"></i></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3 mb-4">
+                                <div class="card stat-card warning h-100 py-2">
+                                    <div class="card-body">
+                                        <div class="row no-gutters align-items-center">
+                                            <div class="col mr-2">
+                                                <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">Total Kelas</div>
+                                                <div class="h5 mb-0 font-weight-bold text-gray-800">${classes.length}</div>
+                                            </div>
+                                            <div class="col-auto"><i class="fas fa-school fa-2x text-gray-300"></i></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3 mb-4">
+                                <div class="card stat-card ${settings.is_period_open ? 'success' : 'danger'} h-100 py-2">
+                                    <div class="card-body">
+                                        <div class="row no-gutters align-items-center">
+                                            <div class="col mr-2">
+                                                <div class="text-xs font-weight-bold text-uppercase mb-1">Status Periode</div>
+                                                <div class="h5 mb-0 font-weight-bold text-gray-800">${settings.is_period_open ? 'Dibuka' : 'Ditutup'}</div>
+                                            </div>
+                                            <div class="col-auto"><i class="fas fa-calendar-check fa-2x text-gray-300"></i></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card">
+                            <div class="card-header"><i class="fas fa-info-circle me-2"></i>Selamat Datang, Admin</div>
+                            <div class="card-body">
+                                <p>Gunakan menu di sebelah kiri untuk mengelola data master dan pengaturan sistem.</p>
+                            </div>
+                        </div>
+                    `;
+                } else if (role === 'guru') {
+                    // Get assignments
+                    const assignments = DB.get('assignments').filter(a => a.teacher_id === app.currentUser.id);
+                    html = `
+                        <div class="row">
+                             <div class="col-md-12 mb-4">
+                                <div class="card stat-card info h-100 py-2">
+                                    <div class="card-body">
+                                        <div class="row no-gutters align-items-center">
+                                            <div class="col mr-2">
+                                                <div class="text-xs font-weight-bold text-info text-uppercase mb-1">Jadwal Mengajar</div>
+                                                <div class="h5 mb-0 font-weight-bold text-gray-800">${assignments.length} Mata Pelajaran</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card">
+                            <div class="card-header">Jadwal Mengajar Anda</div>
+                            <div class="card-body">
+                                ${assignments.length > 0 ? 
+                                    `<ul class="list-group">
+                                        ${assignments.map(a => {
+                                            const cls = classes.find(c => c.id == a.class_id);
+                                            const subj = DB.get('subjects').find(s => s.id == a.subject_id);
+                                            return `<li class="list-group-item d-flex justify-content-between align-items-center">
+                                                <span><strong>${subj.name}</strong> - Kelas ${cls.name}</span>
+                                                <button class="btn btn-sm btn-primary" onclick="app.viewInputNilai(${a.id})">Input Nilai</button>
+                                            </li>`;
+                                        }).join('')}
+                                    </ul>` : '<p class="text-muted">Belum ada jadwal mengajar.</p>'}
+                            </div>
+                        </div>
+                    `;
+                } else if (role === 'wali') {
+                     // Assuming wali is assigned to class 1 for demo
+                     html = `
+                        <div class="card">
+                            <div class="card-header">Informasi Wali Kelas</div>
+                            <div class="card-body">
+                                <p>Anda bertindak sebagai Wali Kelas <strong>X-RPL</strong>.</p>
+                                <p>Silakan gunakan menu "Validasi & Catatan" untuk memfinalisasi nilai raport siswa.</p>
+                            </div>
+                        </div>
+                     `;
+                } else if (role === 'siswa') {
+                    html = `
+                        <div class="card">
+                            <div class="card-header">Ringkasan Nilai</div>
+                            <div class="card-body">
+                                <p>Selamat datang di portal siswa. Silakan klik menu "Lihat Raport" untuk melihat hasil belajar.</p>
+                            </div>
+                        </div>
+                    `;
+                }
+                content.innerHTML = html;
+            },
+
+            // --- ADMIN FEATURES ---
+            viewData: (type) => {
+                document.getElementById('pageTitle').innerText = 'Manajemen Data ' + type.charAt(0).toUpperCase() + type.slice(1);
+                const content = document.getElementById('content');
+                let data = [];
+                let columns = [];
+                let label = '';
+
+                if(type === 'siswa') {
+                    data = DB.get('students');
+                    const classes = DB.get('classes');
+                    label = 'Siswa';
+                    columns = [
+                        {key: 'nis', label: 'NIS'}, 
+                        {key: 'name', label: 'Nama'}, 
+                        {key: 'class_id', label: 'Kelas', render: (val) => classes.find(c => c.id == val)?.name || '-'}
+                    ];
+                } else if(type === 'guru') {
+                    data = DB.get('users').filter(u => u.role === 'guru');
+                    label = 'Guru';
+                    columns = [{key: 'username', label: 'Username'}, {key: 'name', label: 'Nama Lengkap'}];
+                } else if(type === 'kelas') {
+                    data = DB.get('classes');
+                    label = 'Kelas';
+                    columns = [{key: 'name', label: 'Nama Kelas'}];
+                }
+
+                let tableRows = data.map((item, index) => `
+                    <tr>
+                        <td>${index + 1}</td>
+                        ${columns.map(col => `<td>${col.render ? col.render(item[col.key]) : item[col.key]}</td>`).join('')}
+                        <td>
+                            <button class="btn btn-sm btn-warning me-1" onclick="alert('Fitur Edit simulasi')"><i class="fas fa-edit"></i></button>
+                            <button class="btn btn-sm btn-danger" onclick="app.deleteData('${type}', ${item.id})"><i class="fas fa-trash"></i></button>
+                        </td>
+                    </tr>
+                `).join('');
+
+                content.innerHTML = `
+                    <div class="card">
+                        <div class="card-header">
+                            <span>Data ${label}</span>
+                            <button class="btn btn-primary btn-sm float-end" onclick="alert('Fitur Tambah simulasi')"><i class="fas fa-plus"></i> Tambah</button>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-bordered table-hover">
+                                    <thead><tr><th>#</th>${columns.map(c => `<th>${c.label}</th>`).join('')}<th>Aksi</th></tr></thead>
+                                    <tbody>${tableRows.length ? tableRows : '<tr><td colspan="10" class="text-center">Tidak ada data</td></tr>'}</tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            },
+
+            deleteData: (type, id) => {
+                if(!confirm('Yakin ingin menghapus data ini?')) return;
+                let table = type === 'guru' ? 'users' : type + 's'; // simple mapping
+                if (type === 'siswa') table = 'students';
+                if (type === 'kelas') table = 'classes';
+                
+                let data = DB.get(table);
+                data = data.filter(item => item.id !== id);
+                DB.save(table, data);
+                app.toast('Sukses', 'Data berhasil dihapus', 'success');
+                app.viewData(type);
+            },
+
+            viewSettings: () => {
+                document.getElementById('pageTitle').innerText = 'Pengaturan Sistem';
+                const settings = JSON.parse(localStorage.getItem('si_pts_settings'));
+                document.getElementById('content').innerHTML = `
+                    <div class="card">
+                        <div class="card-header">Periode Penilaian</div>
+                        <div class="card-body">
+                            <div class="alert alert-info">
+                                <i class="fas fa-info-circle"></i> Jika periode ditutup, Guru tidak dapat menginput atau mengubah nilai.
+                            </div>
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="periodToggle" ${settings.is_period_open ? 'checked' : ''} onchange="app.togglePeriod(this)">
+                                <label class="form-check-label fw-bold" for="periodToggle">Buka Periode Input Nilai</label>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            },
+
+            togglePeriod: (el) => {
+                const settings = JSON.parse(localStorage.getItem('si_pts_settings'));
+                settings.is_period_open = el.checked;
+                localStorage.setItem('si_pts_settings', JSON.stringify(settings));
+                app.toast('Info', `Periode berhasil ${el.checked ? 'dibuka' : 'ditutup'}`, el.checked ? 'success' : 'warning');
+            },
+
+            // --- TEACHER FEATURES ---
+            viewInputNilai: (assignmentId = null) => {
+                const settings = JSON.parse(localStorage.getItem('si_pts_settings'));
+                if(!settings.is_period_open) {
+                    app.toast('Akses Ditolak', 'Periode input nilai telah ditutup oleh Admin.', 'danger');
+                    return;
+                }
+
+                document.getElementById('pageTitle').innerText = 'Input Nilai PTS';
+                const assignments = DB.get('assignments').filter(a => a.teacher_id === app.currentUser.id);
+                
+                if (!assignmentId && assignments.length > 0) assignmentId = assignments[0].id;
+                if (!assignmentId) { document.getElementById('content').innerHTML = '<p>Anda tidak memiliki tugas mengajar.</p>'; return; }
+
+                const assignment = assignments.find(a => a.id == assignmentId);
+                const students = DB.get('students').filter(s => s.class_id == assignment.class_id);
+                const subject = DB.get('subjects').find(s => s.id == assignment.subject_id);
+                const grades = DB.get('grades');
+
+                let html = `
+                    <div class="card">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <span>Input: ${subject.name} - Kelas ${DB.get('classes').find(c => c.id == assignment.class_id).name}</span>
+                            ${assignments.length > 1 ? `
+                            <select class="form-select w-auto form-select-sm" onchange="app.viewInputNilai(this.value)">
+                                ${assignments.map(a => `<option value="${a.id}" ${a.id == assignmentId ? 'selected' : ''}>${DB.get('subjects').find(s => s.id == a.subject_id).name}</option>`).join('')}
+                            </select>` : ''}
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-bordered align-middle">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>NIS</th>
+                                            <th>Nama Siswa</th>
+                                            <th style="width: 150px;">Nilai Angka (0-100)</th>
+                                            <th style="width: 100px;">Predikat</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                `;
+
+                students.forEach(s => {
+                    const grade = grades.find(g => g.student_id == s.id && g.subject_id == assignment.subject_id) || {};
+                    html += `
+                        <tr data-sid="${s.id}" data-subid="${assignment.subject_id}">
+                            <td>${s.nis}</td>
+                            <td>${s.name}</td>
+                            <td>
+                                <input type="number" class="form-control form-control-sm score-input" 
+                                    value="${grade.score || ''}" min="0" max="100" placeholder="0-100"
+                                    oninput="app.convertGrade(this)">
+                            </td>
+                            <td><strong class="grade-letter">${grade.letter || '-'}</strong></td>
+                        </tr>
+                    `;
+                });
+
+                html += `
+                                    </tbody>
+                                </table>
+                            </div>
+                            <button class="btn btn-success float-end" onclick="app.saveGrades(${assignment.subject_id})"><i class="fas fa-save"></i> Simpan Semua Nilai</button>
+                        </div>
+                    </div>
+                `;
+                document.getElementById('content').innerHTML = html;
+            },
+
+            convertGrade: (input) => {
+                const val = parseInt(input.value);
+                const row = input.closest('tr');
+                const letterCell = row.querySelector('.grade-letter');
+                if (isNaN(val) || val < 0 || val > 100) {
+                    letterCell.innerText = '-';
+                    letterCell.className = 'grade-letter text-muted';
+                    return;
+                }
+                let letter = 'D';
+                if (val >= 90) letter = 'A';
+                else if (val >= 80) letter = 'B';
+                else if (val >= 70) letter = 'C';
+                
+                letterCell.innerText = letter;
+                // Color coding
+                if(letter === 'A') letterCell.className = 'grade-letter text-success fw-bold';
+                else if(letter === 'D') letterCell.className = 'grade-letter text-danger fw-bold';
+                else letterCell.className = 'grade-letter text-primary fw-bold';
+            },
+
+            saveGrades: (subjectId) => {
+                const rows = document.querySelectorAll('tbody tr');
+                let newGrades = DB.get('grades').filter(g => g.subject_id != subjectId); // clear old grades for this subject
+                
+                rows.forEach(row => {
+                    const input = row.querySelector('.score-input');
+                    const score = input.value;
+                    const sid = row.dataset.sid;
+                    const letter = row.querySelector('.grade-letter').innerText;
+                    
+                    if (score !== '') {
+                        newGrades.push({
+                            student_id: parseInt(sid),
+                            subject_id: subjectId,
+                            score: parseInt(score),
+                            letter: letter
+                        });
+                    }
+                });
+
+                DB.save('grades', newGrades);
+                app.toast('Berhasil', 'Nilai berhasil disimpan ke database.', 'success');
+            },
+
+            // --- WALI KELAS FEATURES ---
+            viewWaliKelas: () => {
+                document.getElementById('pageTitle').innerText = 'Validasi & Catatan Wali Kelas';
+                // Hardcoded for demo: Wali manages class 1
+                const classId = 1; 
+                const className = DB.get('classes').find(c => c.id == classId).name;
+                const students = DB.get('students').filter(s => s.class_id == classId);
+                const reports = DB.get('reports');
+                const settings = JSON.parse(localStorage.getItem('si_pts_settings'));
+
+                let rows = students.map(s => {
+                    const report = reports.find(r => r.student_id == s.id) || { notes: '', is_final: false };
+                    return `
+                        <tr>
+                            <td>${s.nis}</td>
+                            <td>${s.name}</td>
+                            <td>
+                                <textarea class="form-control form-control-sm" rows="1" id="note-${s.id}" ${report.is_final ? 'disabled' : ''}>${report.notes}</textarea>
+                            </td>
+                            <td class="text-center">
+                                <span class="badge bg-${report.is_final ? 'success' : 'warning'}">${report.is_final ? 'Final' : 'Draft'}</span>
+                            </td>
+                            <td>
+                                ${!report.is_final ? `
+                                <button class="btn btn-sm btn-primary" onclick="app.finalizeReport(${s.id})"><i class="fas fa-lock"></i> Finalisasi</button>
+                                ` : `<span class="text-muted small"><i class="fas fa-check"></i> Selesai</span>`}
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+
+                document.getElementById('content').innerHTML = `
+                    <div class="card">
+                        <div class="card-header">
+                            Kelas ${className}
+                            <span class="badge bg-secondary ms-2">Ganjil 2023/2024</span>
+                        </div>
+                        <div class="card-body">
+                            ${!settings.is_period_open ? '<div class="alert alert-warning">Periode Input Nilai Sudah Ditutup.</div>' : ''}
+                            <div class="table-responsive">
+                                <table class="table table-bordered">
+                                    <thead>
+                                        <tr>
+                                            <th>NIS</th>
+                                            <th>Nama</th>
+                                            <th>Catatan Wali Kelas</th>
+                                            <th>Status</th>
+                                            <th>Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>${rows}</tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            },
+
+            finalizeReport: (studentId) => {
+                const note = document.getElementById(`note-${studentId}`).value;
+                let reports = DB.get('reports');
+                const existingIdx = reports.findIndex(r => r.student_id == studentId);
+                
+                const reportData = {
+                    student_id: studentId,
+                    semester: 'Ganjil 2023/2024',
+                    notes: note,
+                    is_final: true
+                };
+
+                if (existingIdx >= 0) {
+                    reports[existingIdx] = reportData;
+                } else {
+                    reports.push(reportData);
+                }
+
+                DB.save('reports', reports);
+                app.toast('Sukses', 'Raport siswa telah difinalisasi.', 'success');
+                app.viewWaliKelas();
+            },
+
+            // --- STUDENT FEATURES ---
+            viewRaportSiswa: () => {
+                document.getElementById('pageTitle').innerText = 'Raport Siswa';
+                // Get student ID from current user
+                const studentId = app.currentUser.student_id;
+                const student = DB.get('students').find(s => s.id == studentId);
+                const report = DB.get('reports').find(r => r.student_id == studentId);
+                const className = DB.get('classes').find(c => c.id == student.class_id).name;
+
+                if (!report || !report.is_final) {
+                    document.getElementById('content').innerHTML = `
+                        <div class="alert alert-warning text-center">
+                            <i class="fas fa-exclamation-triangle fa-2x mb-3"></i><br>
+                            <strong>Raport belum tersedia</strong><br>
+                            Nilai belum difinalisasi oleh Wali Kelas.
+                        </div>
+                    `;
+                    return;
+                }
+
+                document.getElementById('content').innerHTML = `
+                    <div class="text-center mb-4">
+                        <h3>Raport PTS - ${report.semester}</h3>
+                        <p>Nilai Anda telah siap. Silakan download PDF.</p>
+                        <button class="btn btn-danger btn-lg" onclick="app.printRaport(${studentId})"><i class="fas fa-file-pdf me-2"></i> Download / Print PDF</button>
+                    </div>
+                    
+                    <!-- Preview -->
+                    <div class="paper-raport shadow-sm" id="print-preview">
+                        <!-- Content injected by printRaport logic visually -->
+                    </div>
+                `;
+                
+                // Trigger preview render
+                app.generateRaportHTML(studentId, document.getElementById('print-preview'));
+            },
+
+            // --- REPORT GENERATION (PRINT) ---
+            generateRaportHTML: (studentId, container) => {
+                const student = DB.get('students').find(s => s.id == studentId);
+                const className = DB.get('classes').find(c => c.id == student.class_id).name;
+                const report = DB.get('reports').find(r => r.student_id == studentId);
+                const grades = DB.get('grades').filter(g => g.student_id == studentId);
+                const subjects = DB.get('subjects');
+                
+                // Calculate Average
+                let totalScore = 0;
+                let count = 0;
+                
+                let subjectRows = subjects.map(sub => {
+                    const grade = grades.find(g => g.subject_id == sub.id);
+                    const score = grade ? grade.score : 0;
+                    const letter = grade ? grade.letter : '-';
+                    if(score > 0) {
+                        totalScore += parseInt(score);
+                        count++;
+                    }
+                    return `<tr>
+                        <td class="text-left">${sub.name}</td>
+                        <td>${score}</td>
+                        <td>${letter}</td>
+                    </tr>`;
+                }).join('');
+
+                const average = count > 0 ? (totalScore / count).toFixed(1) : 0;
+                
+                // Rank Calculation (Simple)
+                const classStudents = DB.get('students').filter(s => s.class_id == student.class_id);
+                const allGrades = DB.get('grades');
+                // Calculate averages for all students in class
+                const studentAverages = classStudents.map(s => {
+                    const sGrades = allGrades.filter(g => g.student_id == s.id);
+                    const sTotal = sGrades.reduce((acc, curr) => acc + (curr.score || 0), 0);
+                    return { id: s.id, avg: sGrades.length ? sTotal / sGrades.length : 0 };
+                }).sort((a, b) => b.avg - a.avg);
+                
+                const rank = studentAverages.findIndex(s => s.id === studentId) + 1;
+
+                const html = `
+                    <div class="raport-header">
+                        <div class="raport-title">SMK TEKNOLOGI HARAPAN</div>
+                        <div class="raport-subtitle">Jl. Pendidikan No. 123, Jakarta</div>
+                        <hr style="margin-top:10px; margin-bottom:10px; border-top: 1px solid black;">
+                        <h4 style="margin:0;">LAPORAN HASIL BELAJAR (PTS)</h4>
+                    </div>
+
+                    <div class="student-info">
+                        <table>
+                            <tr><td width="150">Nama Siswa</td><td>: <strong>${student.name}</strong></td><td width="150">Kelas</td><td>: ${className}</td></tr>
+                            <tr><td>NIS</td><td>: ${student.nis}</td><td>Semester</td><td>: ${report.semester}</td></tr>
+                        </table>
+                    </div>
+
+                    <h5 style="border-bottom: 1px solid black; padding-bottom: 5px;">A. Nilai Pengetahuan</h5>
+                    <table class="grade-table">
+                        <thead>
+                            <tr>
+                                <th width="50%">Mata Pelajaran</th>
+                                <th width="20%">Nilai Akhir</th>
+                                <th width="20%">Predikat</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${subjectRows}
+                        </tbody>
+                    </table>
+
+                    <div style="display:flex; justify-content:space-between; margin-bottom:30px;">
+                        <div>
+                            <strong>Rata-rata Nilai</strong><br>
+                            <span style="font-size:24pt; font-weight:bold;">${average}</span>
+                        </div>
+                        <div class="text-end">
+                            <strong>Peringkat Kelas</strong><br>
+                            <span style="font-size:24pt; font-weight:bold;">${rank}</span>
+                        </div>
+                    </div>
+
+                    <h5 style="border-bottom: 1px solid black; padding-bottom: 5px;">B. Catatan Wali Kelas</h5>
+                    <div style="border: 1px solid black; padding: 10px; min-height: 80px; margin-bottom: 30px;">
+                        ${report.notes}
+                    </div>
+
+                    <div class="signatures">
+                        <div class="signature-box">
+                            <br>Orang Tua/Wali,<br>
+                            <div class="signature-space"></div>
+                            ( ........................... )
+                        </div>
+                        <div class="signature-box">
+                            Jakarta, ${new Date().toLocaleDateString('id-ID', {day: 'numeric', month: 'long', year: 'numeric'})}<br>
+                            Wali Kelas,<br>
+                            <div class="signature-space"></div>
+                            <strong>( ........................... )</strong>
+                        </div>
+                    </div>
+                `;
+                container.innerHTML = html;
+            },
+
+            printRaport: (studentId) => {
+                const printArea = document.getElementById('print-area');
+                app.generateRaportHTML(studentId, printArea);
+                window.print();
+            }
+        };
+
+        // Initialize App
+        document.addEventListener('DOMContentLoaded', app.init);
+
+    </script>
+</body>
+</html>
